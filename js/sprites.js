@@ -1,12 +1,13 @@
 // The crayon drawings are slow to rasterise, so each one is painted to a
 // bitmap once, while the title screen is loading, and reused after that.
-import { CAST, MOODS, POSES, PROPS, draw, puddle, parts, svg } from './characters.js';
+import { CAST, MOODS, POSES, PROPS, bodyParts, faceParts, snackParts, puddle, parts, svg } from './characters.js';
 
 const cache = new Map();
 const sources = {
   ...Object.fromEntries(CAST.flatMap(c => [
-    [`${c}/awake`, () => draw(c, 'awake')], [`${c}/melt`, () => puddle(c)],
-    ...MOODS.map(m => [`${c}/${m}`, () => draw(c, m)]),
+    [`${c}/body`, () => svg(bodyParts(c), c)], [`${c}/melt`, () => puddle(c)],
+    ...(snackParts(c) ? [[`${c}/snack`, () => svg(snackParts(c), '')]] : []),
+    ...['awake', ...MOODS].map(m => [`${c}/${m}`, () => svg(faceParts(c, m), '')]),
   ])),
   'duckling/fallen': POSES.faint,
   'mochi/balloon': () => svg(parts('balloon', 'stare'), 'mochi inflated like a balloon', '-45 -52 290 262'),
@@ -45,7 +46,9 @@ export function sprite(key, className = '') {
   return img;
 }
 
-/** One choir member: all its moods stacked, with one showing at a time. */
+const WHOLE = ['melt', 'fallen', 'balloon']; // moods that replace the body too
+
+/** One choir member. The body stays still while faces fade over it. */
 export class Actor {
   constructor(name) {
     this.name = name;
@@ -55,18 +58,39 @@ export class Actor {
     this.el.setAttribute('aria-label', `Boop the ${name}`);
     this.body = document.createElement('span');
     this.body.className = 'body';
+    this.face = document.createElement('span');
+    this.face.className = 'face';
+    this.base = sprite(`${name}/body`, 'on');
+    this.body.append(this.base, this.face);
+    if (snackParts(name)) this.base.after(this.snack = sprite(`${name}/snack`));
     this.el.append(this.body);
-    this.faces = {};
-    for (const key of cache.keys()) if (key.startsWith(`${name}/`)) {
-      const img = sprite(key);
-      this.faces[key.split('/')[1]] = img;
-      this.body.append(img);
+    this.looks = {};
+    for (const key of cache.keys()) {
+      const [who, mood] = key.split('/');
+      if (who !== name || mood === 'body' || mood === 'snack') continue;
+      this.looks[mood] = sprite(key);
+      (WHOLE.includes(mood) ? this.body : this.face).append(this.looks[mood]);
     }
-    this.mood = 'sleepy';
   }
   set mood(m) {
+    if (m === this.current) return;
     this.current = m;
-    for (const [k, img] of Object.entries(this.faces)) img.classList.toggle('on', k === m);
+    for (const [k, img] of Object.entries(this.looks)) img.classList.toggle('on', k === m);
+    this.base.classList.toggle('on', !WHOLE.includes(m));
+    this.snack?.classList.toggle('on', !WHOLE.includes(m) && !!snackParts(this.name, m));
   }
   get mood() { return this.current; }
+  /** Slides the face across the body: x and y run from -1 to 1. */
+  look(x, y, ms = 350) {
+    this.face.style.transitionDuration = `${ms}ms`;
+    this.face.style.transform = `translate(${x * 7}%, ${y * 5}%)`;
+  }
+}
+
+/** A stand-in for an actor, for walk-on parts in the middle of a scene. */
+export function puppet(name, mood) {
+  const el = document.createElement('span');
+  el.className = 'puppet';
+  el.append(sprite(`${name}/body`, 'on'), sprite(`${name}/${mood}`, 'on'));
+  return el;
 }

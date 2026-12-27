@@ -14,7 +14,7 @@ h1{font-size:clamp(40px,11vw,68px);line-height:1;font-weight:700}
 h2{font-size:28px;line-height:1.1;font-weight:600}
 img{display:block;width:100%;height:auto}
 header{display:grid;justify-items:center;text-align:center;gap:14px;padding:32px 16px 24px}
-header .pile{width:min(430px,90vw)}
+header .lineup{width:min(430px,90vw)}
 section{padding:32px max(16px,calc(50vw - 520px)) 40px}
 section:nth-of-type(5n+1){background:#ffd0de}
 section:nth-of-type(5n+2){background:#f4e2cf}
@@ -27,19 +27,19 @@ section.drama{background:var(--lav)}
 @media(min-width:1000px){.grid{grid-template-columns:repeat(6,minmax(0,1fr))}.drama .grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 figure{margin:0;display:grid;align-content:end;text-align:center;gap:6px}
 figcaption{font-size:16px;line-height:1.25}
-.pile{transform-origin:50% 100%;animation:breathe 3.4s ease-in-out infinite}
+.lineup{transform-origin:50% 100%;animation:breathe 3.4s ease-in-out infinite}
 @keyframes breathe{50%{transform:scale(1.015,.975)}}
-@media(prefers-reduced-motion:reduce){.pile{animation:none}}
+@media(prefers-reduced-motion:reduce){.lineup{animation:none}}
 </style>
 </head>
 <body>
 <header>
   <h1>Mochi Choir</h1>
-  <div class="pile" id="pile"></div>
+  <div class="lineup" id="lineup"></div>
 </header>
 <main id="sheet"></main>
 <script type="module">
-import { CAST, draw, puddle, stack, POSES } from './js/characters.js';
+import { CAST, draw, puddle, lineup, POSES } from './js/characters.js';
 const names = { mochi: 'Mochi', cat: 'Brown tabby cat', duckling: 'Duckling', hamster: 'Hamster', dog: 'Spotty dog' };
 const moods = { sleepy: 'Dozing', sing: 'Singing', stare: 'The stare', cry: 'Sobbing', smug: 'Smug' };
 const poses = {
@@ -47,7 +47,7 @@ const poses = {
   flood: 'Hamster floods the screen', floating: 'Dog thinks you did great', ambulance: 'Snail ambulance, not hurrying', critic: 'The critic, a pickled plum',
 };
 const fig = (art, text) => `<figure>${art}<figcaption>${text}</figcaption></figure>`;
-document.getElementById('pile').innerHTML = stack();
+document.getElementById('lineup').innerHTML = lineup();
 document.getElementById('sheet').innerHTML =
   CAST.map(c => `<section><h2>${names[c]}</h2><div class="grid">${Object.entries(moods).map(([m, t]) => fig(draw(c, m), t)).join('')}${fig(puddle(c), 'Melted')}</div></section>`).join('')
   + `<section class="drama"><h2>The drama</h2><div class="grid">${Object.entries(poses).map(([p, t]) => fig(POSES[p](), t)).join('')}</div></section>`;

@@ -208,6 +208,23 @@ const SOUNDS = {
     [[60, 64, 67, 72], [65, 69, 72, 77], [67, 72, 76, 79, 84]].forEach((c, i) => c.forEach(m => k.sing(m, t + i * 1.15, i === 2 ? 2.4 : 1.25, 0.15)));
     for (let i = 0; i < 18; i++) k.ping(84 + [0, 4, 7, 12, 16, 19][i % 6], t + 0.6 + i * 0.13, 0.6, 0.035); return 4.6;
   },
+  scratch(k, t) { k.noise(t, 0.12, 0.4, 'bandpass', 900, 3600, 5); k.noise(t + 0.13, 0.22, 0.45, 'bandpass', 3200, 500, 5); return 0.4; },
+  whistle(k, t) { [[79, 0], [83, 0.18], [81, 0.36], [76, 0.6]].forEach(([m, d]) => k.slide('sine', [midiToHz(m) * 0.97, midiToHz(m)], t + d, 0.17, 0.1)); return 0.8; },
+  tink(k, t, i = 0) { k.ping(98 - i * 2, t, 0.14, 0.16 / (i + 1)); return 0.15; },
+  creak(k, t) { k.slide('sawtooth', [95, 120, 88, 132, 100], t, 0.9, 0.05); return 0.9; },
+  pop(k, t) { k.noise(t, 0.07, 0.7, 'lowpass', 3000, 300); k.slide('sine', [700, 90], t, 0.1, 0.5, 0.002); return 0.12; },
+  boing(k, t) { const o = k.slide('triangle', [180, 420, 260, 340, 280], t, 0.55, 0.26, 0.004); o.detune.setValueAtTime(0, t); return 0.55; },
+  bonk(k, t, i = 0) { k.slide('triangle', [520 + i * 90, 240 + i * 60], t, 0.12, 0.34, 0.003); return 0.12; },
+  splat(k, t) { k.noise(t, 0.2, 0.5, 'lowpass', 1400, 200); k.slide('sine', [240, 60], t, 0.18, 0.5, 0.003); return 0.2; },
+  scream(k, t) { k.sing(81, t, 1.3, 0.5, [1000, 1700], 1.1); k.sing(76, t + 0.03, 1.25, 0.24, [900, 1500], 0.9); return 1.3; },
+  // The world's smallest violin.
+  violin(k, t) { [[76, 0, 0.7], [75, 0.7, 0.35], [76, 1.05, 0.35], [72, 1.4, 0.7], [69, 2.1, 1.3]].forEach(([m, d, l]) => k.sing(m, t + d, l + 0.08, 0.3, [1500, 2600], 0.45)); return 3.4; },
+  glub(k, t) { for (let i = 0; i < 5; i++) k.slide('sine', [180 + i * 30, 420 + i * 45], t + i * 0.13, 0.1, 0.2); return 0.7; },
+  drumroll(k, t, secs = 1.6) { for (let d = 0; d < secs; d += 0.045) k.noise(t + d, 0.04, 0.08 + 0.16 * (d / secs), 'lowpass', 900, 300); return secs; },
+  ahem(k, t) { k.sing(58, t, 0.16, 0.45, [500, 1000], 0); k.sing(55, t + 0.22, 0.26, 0.45, [600, 1100], 0); return 0.5; },
+  applause(k, t) { for (let i = 0; i < 90; i++) k.noise(t + Math.random() * 2.4, 0.03, 0.05 + Math.random() * 0.09, 'bandpass', 900 + Math.random() * 1500, 700, 1.5); return 2.4; },
+  whoosh(k, t) { k.noise(t, 0.5, 0.25, 'bandpass', 300, 2400, 1.5); return 0.5; },
+  snore(k, t) { k.noise(t, 0.7, 0.16, 'bandpass', 180, 420, 4); k.slide('sine', [900, 500], t + 0.8, 0.5, 0.05); return 1.3; },
   hmm(k, t) { k.sing(50, t, 0.5, 0.4, [350, 700], 0.05); k.sing(48.5, t + 0.45, 0.6, 0.4, [350, 700], 0.05); return 1.1; },
   star(k, t, i = 0) { k.ping(76 + i * 3, t, 0.35, 0.2); return 0.3; },
   tick(k, t) { k.ping(88, t, 0.12, 0.14); return 0.12; },

@@ -2,10 +2,10 @@ import { SETTINGS as S } from './settings.js';
 import { median } from './pitch.js';
 import { Audio } from './audio.js';
 import { makeRange, buildRound, Attempt, Scorecard } from './notes.js';
-import { loadSprites, sprite, Actor } from './sprites.js';
+import { loadSprites, sprite, Actor, puppet } from './sprites.js';
 import { react } from './reactions.js';
 import { review } from './critic.js';
-import { stack } from './characters.js';
+import { lineup } from './characters.js';
 
 const $ = id => document.getElementById(id);
 const FAKE = new URLSearchParams(location.search).has('fake');
@@ -31,7 +31,15 @@ const game = {
 
   async wait(ms) { await new Promise(r => setTimeout(r, ms)); this.check(); },
   check() { if (this.quit) throw QUIT; },
-  async react(name, info) { await react(this, name, info); this.check(); },
+  async react(name, info) { await this.settle(); await react(this, name, info); this.check(); },
+  /** Drifts the mochi down to its mark, clear of the captions at the top. */
+  settle: () => loop((() => { let t = 0; return dt => { game.height += (0.04 - game.height) * Math.min(1, dt * 13); place($('floater'), game.height); spotMochi(); return (t += dt) > 0.35 ? true : undefined; }; })()),
+  /** Points the spotlight at a spot on the stage. */
+  spot(x, y, ms = 0) {
+    const s = $('spot'), to = `translate(${x - game.stage.clientWidth / 2}px, ${y - game.stage.clientHeight / 2}px)`;
+    s.style.transition = `opacity .6s, transform ${ms}ms cubic-bezier(.45,0,.3,1)`;
+    s.style.transform = to;
+  },
 };
 
 function show(screen) {
@@ -57,7 +65,19 @@ function floatMochi(target, dt) {
   const rate = target == null ? 1.6 : 11;
   game.height += ((target ?? 0) - game.height) * Math.min(1, dt * rate);
   place($('floater'), game.height);
+  if (dt && now() - lastLook > 120) {
+    lastLook = now();
+    for (const n of NAMES) game.actors[n]?.look(n === 'cat' || n === 'hamster' ? 0.7 : -0.7, -0.35 - game.height * 1.3, 260);
+    if (game.stage.classList.contains('diva')) spotMochi();
+  }
 }
+/** Keeps the spotlight on the mochi while it floats. */
+function spotMochi() {
+  const s = game.stage.getBoundingClientRect(), r = $('floater').getBoundingClientRect();
+  game.spot(r.left - s.left + r.width / 2, r.top - s.top + r.height / 2, 200);
+}
+let lastLook = 0;
+const now = () => performance.now();
 function setRing(p) { $('ring').style.strokeDashoffset = 100 - p * 100; $('cloud').classList.toggle('started', p > 0.01); }
 
 /** Calls step(dt) every frame until it returns something, or the player quits. */
@@ -129,15 +149,18 @@ function drawProgress(results) {
 const drawScore = n => { $('score').textContent = n; };
 
 function ask(who, text) {
-  const b = $('bubble');
-  b.className = `bubble from-${who}`;
-  $('bubbleText').textContent = text;
+  const b = $('bubble'), { el, body } = game.actors[who];
+  b.className = who === 'cat' || who === 'hamster' ? 'left' : 'right';
+  b.textContent = text;
   b.hidden = false;
+  b.animate([{ transform: 'translateY(14px) scale(.6)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 260, easing: 'cubic-bezier(.3,1.5,.5,1)' });
+  // A little hop, so it's clear who is talking.
+  body.animate([{ transform: 'none', easing: 'ease-in-out' }, { transform: 'scale(1.08,.88)', offset: 0.2, easing: 'ease-out' }, { transform: 'translateY(-13%) scale(.96,1.07)', offset: 0.5, easing: 'ease-in' }, { transform: 'scale(1.07,.92)', offset: 0.8, easing: 'ease-out' }, { transform: 'none' }], 620);
 }
 
 async function playNote(note, card) {
   const { actors, audio } = game, who = note.diva ? 'mochi' : pick(NAMES);
-  Object.values(actors).forEach(a => { a.mood = 'awake'; });
+  Object.values(actors).forEach(a => { a.mood = 'awake'; a.look(0, 0); });
   $('cloud').hidden = true;
   setRing(0);
   $('time').style.width = '100%';
@@ -173,17 +196,17 @@ async function playNote(note, card) {
   $('again').onclick = () => { again = true; };
   while (!attempt.result) {
     if (again) { again = false; await preview(); }
-    await loop((dt, now) => {
+    await loop((dt, time) => {
       if (again) return true;
-      const midi = audio.read(now);
+      const midi = audio.read(time);
       if (!audio.deaf) attempt.update(midi, dt);
       floatMochi(midi == null ? null : heightOf(midi), dt);
       setRing(attempt.progress);
       cloud.classList.toggle('lit', attempt.inTune);
       actors.mochi.mood = midi != null ? 'sing' : note.diva ? 'smug' : 'awake';
       $('time').style.width = `${attempt.timeLeft * 100}%`;
-      if (now > hintAt) {
-        hintAt = now + 160;
+      if (time > hintAt) {
+        hintAt = time + 160;
         const off = midi == null ? null : note.midi - midi;
         $('hint').textContent = off == null ? (attempt.held > 0 ? 'Keep going!' : 'Sing “laaaa”!')
           : attempt.inTune ? (note.diva === 'long' ? 'Hold it… hold it…' : 'Yes! Hold it!')
@@ -202,8 +225,6 @@ async function playNote(note, card) {
   await game.react(reaction, { wrong: attempt.wrongNote, note });
   game.crown?.remove(); game.crown = null;
   game.stage.classList.remove('diva');
-  game.height = 0;
-  floatMochi(null, 0);
   return attempt.result;
 }
 
@@ -284,7 +305,7 @@ function home() {
   game.attempt = null;
   game.crown?.remove(); game.crown = null;
   game.stage.classList.remove('diva', 'spotlit', 'heaven');
-  $('bubble').hidden = true; $('cloud').hidden = true;
+  $('bubble').hidden = true; $('cloud').hidden = true; $('again').disabled = true;
   $('redo').hidden = !game.range;
   show('title');
 }
@@ -315,7 +336,7 @@ function setMuted(on) {
 
 async function init() {
   show('title');
-  $('pile').innerHTML = stack();
+  $('lineup').innerHTML = lineup();
   await loadSprites(p => { $('start').textContent = `Waking the choir… ${Math.round(p * 100)}%`; });
 
   for (const n of ['mochi', ...NAMES]) {
@@ -327,7 +348,7 @@ async function init() {
   $('hills').append(sprite('hills'));
   $('cloudArt').append(sprite('cloud'), sprite('cloudGlow', 'glow'));
   $('criticArt').append(sprite('critic'));
-  $('sadMochi').append(sprite('mochi/cry'));
+  $('sadMochi').append(puppet('mochi', 'cry'));
 
   $('start').onclick = () => begin();
   $('redo').onclick = () => begin({ redo: true });

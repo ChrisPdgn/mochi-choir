@@ -14,6 +14,7 @@ export default function bench(game, { react, show, floatMochi }) {
     if (mode) game.fakeMode = mode;
     if (name && !game.scene) {
       if (!game.busy) { await game.audio.start(); game.range ??= { low: 48, high: 64 }; show('play'); floatMochi(null, 0); }
+      await game.settle();
       await react(name);
       game.crown?.remove();
     }
