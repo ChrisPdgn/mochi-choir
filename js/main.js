@@ -144,7 +144,7 @@ async function warmUp() {
 function drawProgress(results) {
   $('dots').innerHTML = Array.from({ length: S.notesPerRound }, (_, i) =>
     `<i class="${results[i] ?? (i === results.length ? 'now' : '')}"></i>`).join('');
-  $('dots').setAttribute('aria-label', `Note ${Math.min(results.length + 1, S.notesPerRound)} of ${S.notesPerRound}`);
+  $('dots').setAttribute('aria-label', `Note ${Math.min(results.length + 1, S.notesPerRound)} of ${S.notesPerRound}, ${results.filter(r => r.startsWith('hit')).length} correct so far`);
 }
 const drawScore = n => { $('score').textContent = n; };
 

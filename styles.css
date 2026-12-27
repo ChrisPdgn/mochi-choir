@@ -99,12 +99,17 @@ button:focus-visible { outline: 4px solid var(--berry); outline-offset: 3px; bor
 .hud button { width: 44px; height: 44px; flex: none; display: grid; place-items: center; background: #fff; border-radius: 50%; }
 .hud svg { width: 26px; fill: none; stroke: var(--plum); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 #mute[aria-pressed=true] .on, #mute[aria-pressed=false] .off { display: none; }
-#dots { flex: 1; display: flex; justify-content: center; gap: 4px; }
-#dots i { width: 14px; height: 14px; border-radius: 48% 52% 46% 54%; border: 3px solid var(--plum); background: #fff; }
+#dots { flex: 1; display: flex; justify-content: center; gap: 2px; }
+#dots i { width: 16px; height: 16px; flex: none; display: grid; border-radius: 48% 52% 46% 54%; border: 2px solid var(--plum); background: #fff; }
 #dots .now { background: var(--butter); }
-#dots .hit { background: var(--berry); }
-#dots .miss { background: #a5dcf0; }
-#dots .star { border-radius: 4px; rotate: 45deg; }
+/* Green tick or red cross, so it reads without relying on colour. */
+#dots .hit { background: #3f9d63; }
+#dots .miss { background: #d2434f; }
+#dots :is(.hit, .miss)::after { content: ""; background: center / 100% no-repeat; }
+#dots .hit::after { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 6.5L5 9L9.5 3.5' fill='none' stroke='%23fff' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+#dots .miss::after { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M3 3L9 9M9 3L3 9' fill='none' stroke='%23fff' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+#dots .star { border-radius: 4px; rotate: 45deg; scale: .86; }
+#dots .star::after { rotate: -45deg; }
 #score { font-size: 24px; font-weight: 700; min-width: 1.6em; text-align: right; line-height: 44px; }
 body:not([data-screen=play]) :is(#dots, #score) { visibility: hidden; }
 body:is([data-screen=title], [data-screen=review], [data-screen=nomic]) #leave { visibility: hidden; }
