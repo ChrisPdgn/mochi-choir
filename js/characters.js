@@ -245,3 +245,33 @@ export const stack = (mood = 'sleepy') => svg(
   + at(2, 192, 1.06, parts('cat', mood), -3) + at(184, 192, 1.06, parts('dog', mood), 3)
   + at(22, 68, 1, parts('hamster', mood), -4) + at(196, 86, 0.98, parts('duckling', mood), 4),
   'the choir piled on top of the mochi', '-10 84 430 486');
+
+// ---------- props used by the game and its reactions ----------
+
+const CLOUD = 'M46 118C18 120 8 92 30 80C22 54 54 38 74 52C88 24 130 24 142 52C166 38 196 56 188 80C212 92 202 120 172 118C152 130 128 126 112 120C92 130 66 128 46 118Z';
+const cloud = (fill, shade, line) => crayon([[CLOUD, fill]], line, 6) + smudge(`<path d="M40 108C80 122 140 122 180 106C170 116 150 118 112 114C84 118 60 116 40 108Z" fill="${shade}"/>`, 0.9);
+const ROSE = 'M50 14C74 8 92 28 88 50C90 74 68 90 48 86C24 88 8 68 14 46C12 26 30 10 50 14Z';
+const LEAF = 'M22 74C2 72 -4 88 -6 98C12 102 28 94 30 80Z';
+const WING = 'M94 96C70 104 40 98 30 82C16 78 14 66 20 60C8 50 10 38 20 34C16 20 30 12 42 20C64 30 92 60 94 96Z';
+const half = (id, d) => `<clipPath id="${id}"><path d="${d}"/></clipPath><g clip-path="url(#${id})">${tiara}</g>`;
+const sea = (y, c, line) => {
+  let d = `M-40 ${y}`;
+  for (let x = -40; x < 640; x += 60) d += `Q${x + 15} ${y - 20} ${x + 30} ${y}T${x + 60} ${y}`;
+  return flat([`${d}V420H-40Z`, c]) + ink(stroke(d, line, 7));
+};
+const HILL = 'M-40 96C80 30 190 40 300 66C420 92 520 40 660 70V400H-40Z', HILL2 = 'M-40 60C60 96 160 20 300 34C420 46 540 90 660 30V400H-40Z';
+
+export const PROPS = {
+  tiara: () => svg(tiara, 'tiny tiara', '56 18 96 84'),
+  tiaraLeft: () => svg(half('tl', 'M50 10H106L97 40L110 56L100 74L106 110H50Z'), '', '56 18 96 84'),
+  tiaraRight: () => svg(half('tr', 'M106 10L97 40L110 56L100 74L106 110H160V10Z'), '', '56 18 96 84'),
+  suitcase: () => svg(suitcase, 'tiny suitcase', '-12 -24 112 110'),
+  heart: () => svg(ink(heart(0, 0, 1)), '', '-24 -26 48 44'),
+  rose: () => svg(`${crayon([[LEAF, '#a9cfae'], [ROSE, '#e58c98']], '#7a3245', 7)}${ink(stroke('M50 50C46 40 60 36 64 48C68 64 40 68 36 50C32 30 62 22 74 38', '#a34559', 6))}`, '', '-14 -2 114 108'),
+  wing: () => svg(edge([WING]) + crayon([[WING, '#fffaf2']], '#8a7296', 6) + ink(stroke('M40 40C56 50 70 64 78 78M34 62C48 66 60 72 68 82', '#b9a7c4', 5)), '', '-10 -6 126 126'),
+  cloud: () => svg(cloud('#ffffff', '#e3d5ee', '#a88fb8'), 'target cloud', '-2 16 224 124'),
+  cloudGlow: () => svg(cloud('#fff3c4', '#f8d98c', '#c98a4a'), 'target cloud, glowing', '-2 16 224 124'),
+  seaBack: () => svg(sea(24, '#9cc8dd', '#6f9db5'), '', '0 0 600 400'),
+  seaFront: () => svg(sea(24, '#bfe0ee', '#7fb0c8'), '', '0 0 600 400'),
+  hills: () => svg(crayon([[HILL2, '#f2cbd6']], '#d99fb2', 6) + `<g transform="translate(0 56)">${crayon([[HILL, '#cfe3cf']], '#9dbf9f', 6)}${smudge('<path d="M40 130C160 100 260 130 340 150C260 170 120 170 40 130Z" fill="#dcecd8"/><path d="M400 170C480 140 560 150 600 180C540 210 440 200 400 170Z" fill="#c1d9c2"/>', 0.9)}</g>`, '', '0 0 600 400'),
+};
