@@ -1,242 +1,247 @@
-// Every character is drawn in a 200 x 200 box, sitting on y = 180.
-// draw(name, mood) returns SVG text. Class names (.body .ears .eyes .mouth
-// .extra) mark the parts that reactions animate later.
-
-export const INK = '#5b2a4e';
-const BLUSH = '#ff9fb8';
-const TEAR = '#a9dcf7';
+// The choir, drawn as crayon stickers: chunky rough lines, dot eyes, smudgy
+// colour patches. Every character sits in a 200 x 200 box with its base at
+// y = 180.
+//
+// The crayon texture comes from SVG filters, which are slow to animate on
+// phones. So svg() returns an <img>: the browser rasterises each drawing once
+// and moving or squashing it afterwards is cheap.
 
 export const CAST = ['mochi', 'cat', 'duckling', 'hamster', 'dog'];
 export const MOODS = ['sleepy', 'sing', 'bliss', 'stare', 'cry', 'smug', 'faint'];
 
-const BLOB = 'M100 42C150 42 180 80 180 124C180 162 150 180 100 180C50 180 20 162 20 124C20 80 50 42 100 42Z';
-const SQUAT = 'M100 62C158 62 192 92 192 132C192 166 158 180 100 180C42 180 8 166 8 132C8 92 42 62 100 62Z';
-const PUDDLE = 'M100 122C132 120 150 134 168 146C192 150 200 180 172 182C150 190 124 180 100 184C74 190 52 180 28 183C0 180 8 150 32 146C50 134 68 120 100 122Z';
+const INK = '#4f2d3a';
+const W = 9.5; // outline width
 
-// s: silhouette shapes behind the body, p: shapes in front of it.
-// Both are [path, fill]. marks are unoutlined decoration on the body.
+const FILTERS = `<defs>
+<filter id="ink" x="-15%" y="-15%" width="130%" height="130%">
+  <feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="2" seed="4" result="slow"/>
+  <feDisplacementMap in="SourceGraphic" in2="slow" scale="5" xChannelSelector="R" yChannelSelector="G" result="wobbly"/>
+  <feTurbulence type="fractalNoise" baseFrequency=".42" numOctaves="2" seed="9" result="fine"/>
+  <feDisplacementMap in="wobbly" in2="fine" scale="2.6" xChannelSelector="R" yChannelSelector="G" result="rough"/>
+  <feColorMatrix in="fine" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -3 0 0 0 2.72" result="grain"/>
+  <feComposite in="rough" in2="grain" operator="in"/>
+</filter>
+<filter id="smudge" x="-40%" y="-40%" width="180%" height="180%">
+  <feGaussianBlur stdDeviation="2.2" result="soft"/>
+  <feTurbulence type="fractalNoise" baseFrequency=".6" numOctaves="2" seed="2"/>
+  <feDisplacementMap in="soft" scale="13" xChannelSelector="R" yChannelSelector="G"/>
+</filter></defs>`;
+
 const LOOK = {
   mochi: {
-    fill: '#ffbdd2', shade: '#ff9dbb', body: SQUAT, face: 122, brow: 62,
-    ears: [
-      ['M100 66C80 62 66 48 70 34C88 32 100 46 100 66Z', '#a8e6c9'],
-      ['M100 66C120 62 134 48 130 34C112 32 100 46 100 66Z', '#8fdcb8'],
-    ],
-    marks: '<g fill="#fff" opacity=".85"><circle cx="62" cy="90" r="3"/><circle cx="78" cy="80" r="2.4"/><circle cx="132" cy="84" r="3"/><circle cx="146" cy="98" r="2.4"/></g>',
+    ink: '#7a3b4d', fill: '#f4bcc8', blush: '#ea8b9d',
+    body: 'M34 175C10 168 6 134 22 112C38 86 70 75 104 76C144 76 178 92 187 124C195 152 184 171 160 176C120 183 72 183 34 175Z',
+    patches: [['M0 200V158C50 186 150 186 200 150V200Z', '#fbe3e4'], ['M44 108C56 92 74 86 92 85C80 96 62 104 50 118Z', '#fbdde2']],
+    extra: [['M104 78C88 78 74 66 72 52C90 48 104 60 104 78Z', '#b9dcc0'], ['M104 78C120 76 132 62 130 48C114 48 104 60 104 78Z', '#a3cfae']],
+    eyes: [74, 128, 128], mouth: [101, 134], cheeks: [54, 149, 139],
+    melt: '134C74 124 126 123 142 134', meltExtra: [['M100 130C86 130 74 120 72 108C88 104 100 114 100 130Z', '#b9dcc0'], ['M100 130C114 128 126 116 124 104C110 104 100 114 100 130Z', '#a3cfae']],
   },
   balloon: {
-    fill: '#ffbdd2', shade: '#ff9dbb', face: 92, brow: 14,
-    body: 'M100 -2C162 -2 200 42 200 92C200 144 160 184 100 184C40 184 0 144 0 92C0 42 38 -2 100 -2Z',
-    ears: [
-      ['M100 4C80 0 66 -14 70 -28C88 -30 100 -16 100 4Z', '#a8e6c9'],
-      ['M100 4C120 0 134 -14 130 -28C112 -30 100 -16 100 4Z', '#8fdcb8'],
-    ],
-    marks: '<g fill="#fff" opacity=".85"><circle cx="140" cy="26" r="3.4"/><circle cx="158" cy="42" r="2.6"/></g><g fill="#ff9fb8"><circle cx="42" cy="118" r="21"/><circle cx="158" cy="118" r="21"/></g>',
+    ink: '#7a3b4d', fill: '#f4bcc8', blush: '#ea8b9d',
+    body: 'M100 4C156 2 194 42 195 92C196 146 156 182 100 183C44 184 6 146 5 94C4 42 44 6 100 4Z',
+    patches: [['M0 200V140C50 186 150 186 200 134V200Z', '#fbe3e4'], ['M34 60C46 36 66 24 88 20C70 38 54 48 44 72Z', '#fbdde2']],
+    extra: [['M100 8C86 6 76 -6 75 -18C90 -20 101 -8 100 8Z', '#b9dcc0'], ['M100 8C114 6 124 -6 124 -18C110 -20 100 -8 100 8Z', '#a3cfae']],
+    lines: 'M6 112L-8 118M194 112L208 118M78 182L74 193M124 182L128 193',
+    eyes: [72, 128, 92], mouth: [100, 104], cheeks: [44, 156, 112], bigCheeks: 21,
   },
   cat: {
-    fill: '#dcb08a', shade: '#c8966f', body: BLOB, face: 106, brow: 42,
-    behind: [['M150 172C196 176 204 132 190 112C182 102 170 110 175 122C182 142 170 152 148 148Z', '#c8966f']],
-    ears: [
-      ['M34 92C28 52 32 26 44 24C56 22 74 38 86 50Z', '#dcb08a'],
-      ['M166 92C172 52 168 26 156 24C144 22 126 38 114 50Z', '#dcb08a'],
-    ],
-    earMarks: '<path d="M44 70C42 50 43 40 48 38C54 38 62 46 68 52Z M156 70C158 50 157 40 152 38C146 38 138 46 132 52Z" fill="#ffc4d0"/>',
-    marks: '<ellipse cx="100" cy="166" rx="42" ry="30" fill="#fff0dc"/><g stroke="#93623f" stroke-width="7" stroke-linecap="round" fill="none"><path d="M100 48V68M82 52L85 66M118 52L115 66"/><path d="M20 116Q32 114 40 119M22 136Q32 134 41 137M180 116Q168 114 160 119M178 136Q168 134 159 137"/></g>',
-    paws: '#fff0dc', nose: '#ff8fa8', whiskers: true,
+    ink: '#4f2f2f', fill: '#c9a383', blush: '#d9806f',
+    body: 'M44 178C22 178 17 156 27 138C15 122 15 100 28 86C24 66 27 47 36 43C46 42 58 56 66 67C80 63 96 63 108 67C116 56 128 42 138 44C147 50 147 70 143 88C166 88 187 106 190 136C193 163 181 180 160 180C120 182 80 180 44 178Z',
+    behind: [['M166 158C194 162 216 138 208 114C202 100 184 104 186 120C188 132 180 138 164 136Z', '#c9a383']],
+    patches: [['M66 116C80 106 98 108 108 118C126 134 122 168 108 190H52C40 164 46 132 66 116Z', '#fbf0e6']],
+    stripes: ['#94694d', 'M86 60V80M70 63L73 78M103 62L100 78M152 86L145 104M172 96L160 114M188 116L171 128M192 140L175 144M22 118L32 119M24 132L34 130'],
+    lines: 'M143 90C151 106 148 124 137 133M62 180C60 166 79 166 79 180M93 180C93 166 111 166 110 180',
+    whiskers: 'M31 103L11 98M31 116L12 121M138 102L158 97M139 115L158 120',
+    eyes: [60, 113, 106], mouth: [87, 113], cheeks: [42, 130, 118], cat: true,
+    melt: '134C54 116 58 104 66 104C74 106 80 118 86 125C96 123 106 123 114 125C120 118 128 106 136 104C143 106 146 118 142 134',
   },
   duckling: {
-    fill: '#ffe48a', shade: '#ffd25f', body: BLOB, face: 104, brow: 42,
-    behind: [
-      ['M62 172C48 176 44 190 58 192H88C94 184 84 172 74 172Z', '#ffb067'],
-      ['M138 172C152 176 156 190 142 192H112C106 184 116 172 126 172Z', '#ffb067'],
-    ],
-    ears: [['M90 48C78 30 82 18 92 22C92 8 108 6 107 20C120 16 122 30 110 48Z', '#ffe48a']],
-    marks: '<ellipse cx="100" cy="164" rx="40" ry="26" fill="#fff4c4"/>',
-    front: [
-      ['M28 116C2 116 0 146 14 152C32 154 44 142 42 128Z', '#ffd25f'],
-      ['M172 116C198 116 200 146 186 152C168 154 156 142 158 128Z', '#ffd25f'],
-    ],
-    beak: true,
+    ink: '#6b3f33', fill: '#f8de90', blush: '#ee9a72',
+    body: 'M54 177C28 173 23 149 35 133C28 121 27 107 32 95C38 69 62 55 88 58C116 60 134 80 132 105C132 112 130 117 128 121C146 120 160 114 173 101C184 93 194 103 191 118C188 151 168 178 130 180C102 182 76 181 54 177Z',
+    patches: [['M40 142C62 132 98 142 108 164C110 180 96 190 76 190C44 188 28 162 40 142Z', '#fdf1c9'], ['M150 128C170 122 180 108 200 100V150C186 160 160 150 150 128Z', '#f0c56c']],
+    lines: 'M84 57C78 44 84 34 92 38M91 57C92 44 102 38 107 46M116 140C120 162 152 162 160 138',
+    feet: 'M62 178C54 192 76 194 82 181M98 181C94 195 116 195 118 180',
+    eyes: [47, 103, 97], mouth: [75, 109], cheeks: [40, 114, 115], beak: '#eea057',
+    melt: '134C74 124 126 123 142 134', meltLines: 'M94 126C88 112 96 104 102 108M101 126C104 112 114 108 118 116',
+  },
+  fallen: {
+    ink: '#6b3f33', fill: '#f8de90', blush: '#ee9a72',
+    body: 'M30 177C6 170 3 130 23 110C42 90 78 90 96 113C114 103 152 102 173 122C188 116 200 122 199 132C198 142 192 146 190 150C192 164 188 174 176 177C140 183 70 183 30 177Z',
+    patches: [['M104 118C130 100 176 112 180 140C160 156 118 150 104 118Z', '#fdf1c9'], ['M178 116H206V160H184Z', '#f0c56c']],
+    behind: [['M118 112L116 86C104 88 98 80 104 74C108 68 118 70 122 76C130 68 140 74 138 82C136 88 128 88 126 86L128 110Z', '#eea057'], ['M150 114L152 90C142 90 138 82 144 77C150 72 157 76 160 82C168 76 176 82 173 89C170 94 164 93 161 91L161 116Z', '#eea057']],
+    front: [['M112 146C102 118 70 100 36 108C26 112 28 122 38 124C62 126 80 136 92 154C100 162 114 158 112 146Z', '#f0c56c']],
+    lines: 'M14 118C4 112 0 104 6 98M11 126C0 124 -6 118 -4 110',
+    eyes: [33, 72, 142], mouth: [52, 152], cheeks: [22, 88, 160], beak: '#eea057',
   },
   hamster: {
-    fill: '#ffc792', shade: '#f7ad6c', body: BLOB, face: 104, brow: 42,
-    ears: [
-      ['M38 78C22 56 30 34 50 34C68 34 76 46 72 58Z', '#ffc792'],
-      ['M162 78C178 56 170 34 150 34C132 34 124 46 128 58Z', '#ffc792'],
-    ],
-    earMarks: '<ellipse cx="51" cy="54" rx="11" ry="12" fill="#ffb3c4"/><ellipse cx="149" cy="54" rx="11" ry="12" fill="#ffb3c4"/>',
-    marks: '<path d="M100 92C128 92 172 104 172 134C172 164 140 177 100 177C60 177 28 164 28 134C28 104 72 92 100 92Z" fill="#fffaf0"/><path d="M94 46H106L103 74H97Z" fill="#fffaf0"/>',
-    paws: '#ffc4cf', pawY: 154, pawX: 15, nose: '#ff8fa8',
+    ink: '#6a3d38', fill: '#eabb8a', blush: '#e88a80',
+    body: 'M50 176C26 170 20 140 31 118C25 100 31 84 43 75C34 58 44 44 58 48C67 51 71 57 71 62C88 56 112 56 130 62C130 53 138 44 151 48C164 53 164 68 155 76C169 86 173 102 167 120C179 142 173 170 148 176C118 183 80 183 50 176Z',
+    patches: [['M98 94C122 104 160 108 172 126V190H24V128C36 108 76 104 98 94Z', '#fdf4ea'], ['M50 56C58 54 62 60 62 66L50 72C44 66 44 58 50 56Z', '#f0a9a4'], ['M148 56C140 54 137 60 138 66L150 72C156 66 156 58 148 56Z', '#f0a9a4']],
+    seed: true,
+    lines: 'M80 158C68 152 72 138 84 142M120 158C132 152 128 138 116 142M58 178C60 170 72 170 74 180M126 180C128 170 140 170 142 177',
+    whiskers: 'M34 105L17 102M35 116L19 120M164 105L181 102M163 116L179 120',
+    eyes: [68, 130, 104], mouth: [99, 111], cheeks: [47, 151, 117], cat: true,
+    melt: '134C47 122 54 108 68 111C76 113 79 119 80 126C94 123 108 123 120 126C121 118 126 111 134 111C147 111 152 124 142 134',
   },
   dog: {
-    fill: '#fffdf8', shade: '#efe3dd', body: BLOB, face: 106, brow: 42,
-    behind: [['M152 168C186 164 204 138 194 118C184 106 172 118 170 132C168 146 156 148 146 150Z', '#fffdf8']],
-    ears: [],
-    marks: '<path d="M116 80C132 68 162 76 164 104C164 126 140 132 126 124C112 116 106 90 116 80Z" fill="#c99871"/><path d="M22 138C38 132 54 144 50 160C48 168 42 168 36 164C26 158 22 150 22 138Z" fill="#c99871"/><ellipse cx="140" cy="164" rx="15" ry="9" fill="#c99871"/>',
-    front: [
-      ['M62 50C34 36 10 62 8 96C8 118 28 124 38 108C46 94 50 78 66 62Z', '#c99871'],
-      ['M138 50C166 36 190 62 192 96C192 118 172 124 162 108C154 94 150 78 134 62Z', '#fffdf8'],
-    ],
-    frontMarks: '<path d="M191 88C192 118 174 124 163 109C172 104 182 98 191 88Z" fill="#c99871"/>',
-    paws: '#fffdf8', nose: INK, muzzle: true,
+    ink: '#5c3636', fill: '#fdf6f0', blush: '#f0a288',
+    body: 'M32 177C13 172 9 150 17 134C18 103 43 78 78 78C104 78 123 91 131 108C158 99 187 112 193 142C197 166 185 180 164 180C120 183 70 182 32 177Z',
+    behind: [['M174 130C170 104 180 84 194 87C209 92 205 120 192 140Z', '#fdf6f0']],
+    patches: [['M84 72C110 72 128 92 128 116C126 138 104 142 92 132C80 118 76 92 84 72Z', '#c39a7c'], ['M146 98C170 98 184 112 182 128C168 142 146 130 146 98Z', '#c39a7c'], ['M150 176C160 162 176 164 184 184Z', '#c39a7c']],
+    front: [['M44 86C22 80 5 104 7 132C9 147 26 147 32 133C37 117 44 104 55 95Z', '#c39a7c'], ['M106 85C126 79 143 100 142 127C141 143 125 144 117 130C113 115 105 103 95 95Z', '#fdf6f0']],
+    lines: 'M34 178C32 164 52 164 52 179M92 181C90 166 110 166 110 181',
+    eyes: [51, 99, 124], mouth: [75, 131], cheeks: [39, 112, 137], nose: true,
+    melt: '134C74 124 126 123 142 134', meltFront: [['M62 132C38 126 18 142 22 160C30 170 48 158 66 144Z', '#c39a7c'], ['M138 132C162 126 182 142 178 160C170 170 152 158 134 144Z', '#fdf6f0']],
   },
 };
 
-const line = (d, w = 5) => `<path d="${d}" fill="none" stroke="${INK}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
-const shape = ([d, fill], w = 5) => `<path d="${d}" fill="${fill}" stroke="${INK}" stroke-width="${w}" stroke-linejoin="round"/>`;
-const heart = (x, y, s, fill = '#ff7fa3') => `<path class="heart" transform="translate(${x} ${y}) scale(${s})" d="M0 8C-16 -4 -10 -16 0 -8C10 -16 16 -4 0 8Z" fill="${fill}" stroke="${INK}" stroke-width="${3 / s}" stroke-linejoin="round"/>`;
+const stroke = (d, c, w = W) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+const flat = ([d, f]) => `<path d="${d}" fill="${f}"/>`;
+const ink = s => `<g filter="url(#ink)">${s}</g>`;
+const smudge = (s, o = 1) => `<g filter="url(#smudge)" opacity="${o}">${s}</g>`;
+/** Filled shapes with a crayon outline. */
+const crayon = (shapes, c = INK, w = W) => shapes.map(flat).join('') + ink(shapes.map(([d]) => stroke(d, c, w)).join(''));
 
-// White sticker edge plus a flat shadow, made from the silhouettes.
-const sticker = paths => {
-  const all = paths.map(([d]) => d).join('');
-  const edge = c => `<path d="${all}" fill="${c}" stroke="${c}" stroke-width="19" stroke-linejoin="round"/>`;
-  return `<g class="edge"><g transform="translate(0 6)" opacity=".32">${edge('#d77f9f')}</g>${edge('#fff')}</g>`;
+// White sticker edge with a hairline around it.
+const edge = ds => {
+  const d = ds.join('');
+  return stroke(d, '#d9c3c8', 31) + `<path d="${d}" fill="#fff" stroke="#fff" stroke-width="28" stroke-linejoin="round" stroke-linecap="round"/>`;
 };
 
-function eyes(mood, gap) {
-  const pair = f => `<g transform="translate(${-gap} 0)">${f(-1)}</g><g transform="translate(${gap} 0)">${f(1)}</g>`;
+const HEART = 'M0 10C-20 -4 -12 -19 0 -9C12 -19 20 -4 0 10Z';
+const heart = (x, y, s = 1, c = '#8a3f50') => `<g transform="translate(${x} ${y}) scale(${s})">${flat([HEART, '#f0a0a6'])}${stroke(HEART, c, 5 / s)}</g>`;
+
+function eyes(L, mood) {
+  const [l, r, y] = L.eyes, c = L.ink;
+  const both = f => `<g transform="translate(${l} ${y})">${f(1)}</g><g transform="translate(${r} ${y})">${f(-1)}</g>`;
   switch (mood) {
-    case 'sleepy': return pair(() => line('M-10 0Q0 9 10 0'));
-    case 'bliss': return pair(() => line('M-11 5Q0 -10 11 5', 5.5));
-    case 'stare': return pair(() => `<circle r="15" fill="#fff" stroke="${INK}" stroke-width="4.5"/><circle r="3.6" fill="${INK}"/>`);
-    case 'cry': return pair(s => line(`M${9 * s} -8L${-8 * s} 0L${9 * s} 8`, 5.5)); // > <
-    case 'faint': return pair(() => line('M-8 -8L8 8M8 -8L-8 8', 5.5));
-    case 'smug': return pair(s => `<path d="M-12 -1H12A12 12 0 0 1 -12 -1Z" fill="${INK}"/><circle cx="4" cy="4" r="3" fill="#fff"/>${line('M-14 -1H14')}${line(`M${11 * s} -2L${18 * s} -8`, 4)}`);
-    default: return pair(() => `<ellipse rx="10.5" ry="12.5" fill="${INK}"/><circle cx="3.5" cy="-5" r="4.4" fill="#fff"/><circle cx="-4" cy="5" r="2.2" fill="#fff"/>`);
+    case 'sleepy': return both(() => stroke('M-9 -1Q0 7 9 -1', c, 7));
+    case 'bliss': return both(() => stroke('M-9 5Q0 -9 9 5', c, 7.5));
+    case 'stare': return both(() => `<circle r="13" fill="#fff" stroke="${c}" stroke-width="6"/><circle r="3" fill="${c}"/>`);
+    case 'cry': return both(s => stroke(`M${-8 * s} -8L${8 * s} 0L${-8 * s} 8`, c, 7));
+    case 'faint': return both(() => stroke('M-7 -7L7 7M7 -7L-7 7', c, 7));
+    case 'smug': return both(s => `<path d="M-9 -1H9Q8 9 0 9Q-8 9 -9 -1Z" fill="${c}"/>` + stroke(`M${-11 * s} -1H${11 * s}M${-11 * s} -13Q0 -18 ${9 * s} -15`, c, 5));
+    default: return both(() => `<ellipse rx="9" ry="8.6" fill="${c}"/>`);
   }
 }
 
-const OPEN = '#8a3557';
-function mouth(mood) {
-  const fill = (d, tongue) => `<path d="${d}" fill="${OPEN}" stroke="${INK}" stroke-width="4.5" stroke-linejoin="round"/>${tongue}`;
-  switch (mood) {
-    case 'sleepy': return line('M-8 0Q-4 6 0 0Q4 6 8 0', 4.5);
-    case 'sing': return fill('M0 -4C10 -4 12 4 12 11C12 20 7 24 0 24C-7 24 -12 20 -12 11C-12 4 -10 -4 0 -4Z', '<ellipse cy="18" rx="7" ry="4" fill="#ff8fa8"/>');
-    case 'bliss': return fill('M-14 -2Q0 3 14 -2Q14 18 0 18Q-14 18 -14 -2Z', '<ellipse cy="12" rx="7" ry="4" fill="#ff8fa8"/>');
-    case 'stare': return line('M-7 6H7');
-    case 'cry': return fill('M-20 20C-22 2 -10 -4 0 -4C10 -4 22 2 20 20Q10 13 0 18Q-10 13 -20 20Z', '<ellipse cy="13" rx="8" ry="3.5" fill="#ff8fa8"/>');
-    case 'smug': return line('M-9 3Q3 10 12 -3');
-    default: return line('M-10 6Q-5 0 0 6Q5 12 10 6', 4.5);
+function mouth(L, mood) {
+  const c = L.ink, dark = '#8d3e4c';
+  const open = (rx, ry, y) => `<ellipse cy="${y}" rx="${rx}" ry="${ry}" fill="${dark}" stroke="${c}" stroke-width="5"/>`;
+  const wail = `<path d="M-17 20C-19 4 -10 -1 0 -1C10 -1 19 4 17 20Q8 14 0 19Q-8 14 -17 20Z" fill="${dark}" stroke="${c}" stroke-width="5" stroke-linejoin="round"/>`;
+  if (L.beak) {
+    const gape = mood === 'sing' ? open(8, 10, 8) : mood === 'bliss' ? open(8, 7, 6) : mood === 'cry' ? open(10, 12, 9) : '';
+    const top = 'M-14 1C-10 -9 10 -9 14 1C8 8 -8 8 -14 1Z';
+    return gape + `<path d="${top}" fill="${L.beak}" stroke="${c}" stroke-width="5" stroke-linejoin="round"/>`;
   }
-}
-
-function beak(mood) {
-  const c = '#ffa552', w = 4.5;
-  const up = 'M-19 3C-17 -8 -7 -10 0 -10C7 -10 17 -8 19 3C10 8 -10 8 -19 3Z';
-  if (mood === 'sing' || mood === 'bliss' || mood === 'cry') {
-    const drop = mood === 'bliss' ? 18 : 25;
-    return `<path d="M-14 2C-15 ${drop} -6 ${drop + 4} 0 ${drop + 4}C6 ${drop + 4} 15 ${drop} 14 2Z" fill="${OPEN}" stroke="${INK}" stroke-width="${w}"/><ellipse cy="${drop - 2}" rx="7" ry="4" fill="#ff8fa8"/>${shape([up, c], w)}`;
-  }
-  return shape([up, c], w) + (mood === 'smug' ? line('M-12 3Q4 6 16 -4', 3.5) : line('M-17 3Q0 9 17 3', 3.5));
+  const nose = L.nose ? `<ellipse cy="-2" rx="7" ry="5" fill="${c}"/>` : L.cat ? `<path d="M-4 -4H4L0 1Z" fill="${c}" stroke="${c}" stroke-width="3" stroke-linejoin="round"/>` : '';
+  const y = nose ? 5 : 0;
+  const m = {
+    sing: open(8.5, 10.5, 11), bliss: open(10.5, 7.5, 8), cry: wail,
+    stare: stroke('M-5 6H5', c, 5.5), smug: stroke('M-7 5Q2 9 8 1', c, 5.5), faint: stroke('M-7 7Q-3 2 0 6Q4 10 7 5', c, 5),
+  }[mood] ?? stroke('M-9 3Q-5 10 0 2Q5 10 9 3', c, 6.5);
+  return `<g transform="translate(0 ${mood === 'cry' ? y - 2 : nose && !['sing', 'bliss'].includes(mood) ? 0 : y - 3})">${m}</g>${nose}`;
 }
 
 function face(L, mood) {
-  const gap = L.body === SQUAT ? 34 : 33;
-  const m = L.beak ? beak(mood) : mouth(mood);
-  const nose = L.nose ? `<path d="M-7 -7Q0 -11 7 -7Q6 1 0 2Q-6 1 -7 -7Z" fill="${L.nose}" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>` : '';
-  const muzzle = L.muzzle ? '<ellipse cy="9" rx="25" ry="17" fill="#fff"/>' : '';
-  const whiskers = L.whiskers ? line('M-52 14L-72 10M-52 22L-71 24M52 14L72 10M52 22L71 24', 3) : '';
-  const cheekY = mood === 'stare' ? 24 : 18;
-  return `<g class="face" transform="translate(100 ${L.face})">
-    ${muzzle}<g class="cheeks" fill="${BLUSH}" opacity=".8"><ellipse cx="-49" cy="${cheekY}" rx="12" ry="7.5"/><ellipse cx="49" cy="${cheekY}" rx="12" ry="7.5"/></g>
-    ${whiskers}<g class="eyes">${eyes(mood, gap)}</g>
-    <g class="mouth" transform="translate(0 ${L.nose ? 16 : 13})">${m}</g><g transform="translate(0 11)">${nose}</g></g>`;
+  const [cl, cr, cy] = L.cheeks, [mx, my] = L.mouth, r = L.bigCheeks ?? 12;
+  return smudge(`<g fill="${L.blush}"><ellipse cx="${cl}" cy="${cy}" rx="${r}" ry="${r * 0.85}"/><ellipse cx="${cr}" cy="${cy}" rx="${r}" ry="${r * 0.85}"/></g>`, 0.72)
+    + ink(eyes(L, mood) + `<g transform="translate(${mx} ${my})">${mouth(L, mood)}</g>`);
 }
 
-function extras(mood, y) {
-  if (mood === 'sleepy') return `<g class="extra bubble"><circle cx="117" cy="${y + 31}" r="12" fill="#d8f0fc" opacity=".95" stroke="${INK}" stroke-width="3.5"/><path d="M111 ${y + 29}Q112 ${y + 24} 117 ${y + 24}" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/></g>`;
-  if (mood === 'bliss') return `<g class="extra">${heart(26, 42, 1.1)}${heart(176, 34, 1.4)}</g>`;
-  if (mood === 'cry') return `<g class="extra tears" fill="${TEAR}" stroke="${INK}" stroke-width="3.5" stroke-linejoin="round"><path d="M56 ${y + 8}C50 ${y + 30} 34 ${y + 44} 30 176C42 184 54 180 58 172C58 ${y + 50} 72 ${y + 30} 74 ${y + 8}Z"/><path d="M144 ${y + 8}C150 ${y + 30} 166 ${y + 44} 170 176C158 184 146 180 142 172C142 ${y + 50} 128 ${y + 30} 126 ${y + 8}Z"/></g>`;
-  if (mood === 'sing') return `<g class="extra" transform="translate(14 -16)">${line('M170 44V20L188 15V38', 4.5)}<ellipse cx="164" cy="45" rx="7" ry="5.5" fill="${INK}"/><ellipse cx="182" cy="39" rx="7" ry="5.5" fill="${INK}"/></g>`;
+function extras(L, mood) {
+  const [l, r, y] = L.eyes;
+  if (mood === 'sleepy') return ink(`<circle cx="${L.mouth[0] + 13}" cy="${L.mouth[1] + 14}" r="9" fill="#dceef5" stroke="${L.ink}" stroke-width="4"/>`);
+  if (mood === 'bliss') return ink(heart(18, 34, 0.9) + heart(170, 28, 1.15));
+  if (mood === 'cry') {
+    const s = (x, k) => `M${x - 6} ${y + 9}C${x - 8 - 4 * k} ${y + 30} ${x - 12 - 9 * k} 160 ${x - 12 - 9 * k} 178C${x - 4 - 9 * k} 186 ${x + 6 - 9 * k} 186 ${x + 10 - 7 * k} 178C${x + 8 - 7 * k} 160 ${x + 8} ${y + 30} ${x + 6} ${y + 9}Z`;
+    return crayon([[s(l, 1), '#b5d9ea'], [s(r, -1), '#b5d9ea']], '#6f9db5', 4);
+  }
+  if (mood === 'sing') return ink(stroke('M172 42V17L190 12V35', L.ink, 5) + `<ellipse cx="166" cy="43" rx="7" ry="5.5" fill="${L.ink}"/><ellipse cx="184" cy="36" rx="7" ry="5.5" fill="${L.ink}"/>`);
   return '';
 }
 
+let uid = 0;
 /** Inner SVG for a character, so poses can place several in one picture. */
-export function parts(name, mood = 'sing') {
-  const L = LOOK[name];
-  const id = `c${name}${Math.random().toString(36).slice(2, 8)}`;
-  const behind = L.behind ?? [], front = L.front ?? [];
-  const px = L.pawX ?? 26, py = L.pawY ?? 174;
-  const paws = L.paws ? [-px, px].map(x => `<ellipse cx="${100 + x}" cy="${py}" rx="13" ry="9" fill="${L.paws}" stroke="${INK}" stroke-width="4"/>`).join('') : '';
-  return `${sticker([...behind, ...L.ears, [L.body], ...front])}
-    ${behind.map(s => shape(s)).join('')}
-    <g class="ears">${L.ears.map(s => shape(s)).join('')}${L.earMarks ?? ''}</g>
-    <clipPath id="${id}"><path d="${L.body}"/></clipPath>
-    <g class="body"><path d="${L.body}" fill="${L.fill}"/><g clip-path="url(#${id})">
-      <path d="M0 200V150C50 186 150 186 200 150V200Z" fill="${L.shade}" opacity=".6"/>${L.marks}
-      <ellipse cx="66" cy="${L.brow + 20}" rx="17" ry="7" transform="rotate(-28 66 ${L.brow + 20})" fill="#fff" opacity=".65"/></g>
-      ${shape([L.body, 'none'])}</g>
-    ${front.map(s => shape(s)).join('')}${L.frontMarks ?? ''}${paws}
-    ${mood === 'cry' ? extras(mood, L.face) + face(L, mood) : face(L, mood) + extras(mood, L.face)}`;
+export function parts(name, mood = 'awake') {
+  const L = LOOK[name], id = `clip${uid++}`, c = L.ink;
+  const behind = L.behind ?? [], extra = L.extra ?? [], front = L.front ?? [];
+  const seed = L.seed && !['cry', 'faint', 'stare'].includes(mood)
+    ? crayon([['M100 136C108 142 110 156 100 163C90 156 92 142 100 136Z', '#9a7462']], c, 5) : '';
+  const feet = L.feet ? `<path d="${L.feet}" fill="${L.beak}"/>${ink(stroke(L.feet, c, 7))}` : '';
+  return `${edge([...behind, ...extra, [L.body], ...front].map(([d]) => d).concat(L.feet ?? [], L.whiskers ?? []))}
+    ${crayon([...behind, ...extra], c)}${feet}
+    <clipPath id="${id}"><path d="${L.body}"/></clipPath>${flat([L.body, L.fill])}
+    <g clip-path="url(#${id})">${smudge(L.patches.map(flat).join(''))}${L.stripes ? smudge(stroke(L.stripes[1], L.stripes[0], 7), 0.8) : ''}</g>
+    ${ink(stroke(L.body, c))}${crayon(front, c)}
+    ${ink(stroke(L.lines ?? '', c, 7) + stroke(L.whiskers ?? '', c, 6))}${seed}
+    ${mood === 'cry' ? extras(L, mood) + face(L, mood) : face(L, mood) + extras(L, mood)}`;
 }
 
 /** The melted, blissful version. */
 export function puddleParts(name) {
-  const L = LOOK[name];
-  const drop = L.body === SQUAT ? 62 : 82;
-  const ears = name === 'dog' ? L.front.map(([d, f]) => [d, f]) : L.ears;
-  const move = name === 'dog' ? 'translate(18 76) scale(.82 .7)' : `translate(0 ${drop})`;
-  return `<g transform="${move}">${sticker(ears)}</g>${sticker([[PUDDLE]])}
-    <g transform="${move}">${ears.map(s => shape(s)).join('')}${L.earMarks ?? ''}</g>
-    ${shape([PUDDLE, L.fill])}<path d="M46 150Q62 138 80 135" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".7"/>
-    ${face({ ...L, face: 152, whiskers: false }, 'bliss')}
-    ${heart(40, 88, 1.2)}${heart(158, 78, 1.6)}${heart(100, 52, 1)}`;
+  const L = LOOK[name], c = L.ink;
+  const d = `M20 179C2 174 8 156 32 152C42 144 48 140 58 ${L.melt}C152 140 160 146 168 152C194 156 200 174 180 179C152 187 128 179 100 183C72 187 44 181 20 179Z`;
+  const over = L.meltFront ?? [], under = L.meltExtra ?? [];
+  const F = { ...L, eyes: [74, 126, 149], mouth: [100, 155], cheeks: [54, 146, 160] };
+  return `${edge([d, ...over.map(p => p[0]), ...under.map(p => p[0]), L.meltLines ?? ''])}${crayon(under, c)}${ink(stroke(L.meltLines ?? '', c, 7))}
+    ${flat([d, L.fill])}${ink(stroke(d, c))}${crayon(over, c)}${face(F, 'bliss')}
+    ${ink(heart(44, 92, 1) + heart(156, 82, 1.35) + heart(100, 66, 0.8))}`;
 }
 
-export const svg = (inner, label, box = '-10 -10 220 220') =>
-  `<svg viewBox="${box}" role="img" aria-label="${label}" xmlns="http://www.w3.org/2000/svg">${inner}</svg>`;
+const esc = s => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+export const svg = (inner, label, box = '-26 -22 260 234') => {
+  const [, , w, h] = box.split(' ');
+  const doc = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box}" width="${w * 2}" height="${h * 2}">${FILTERS}${inner}</svg>`;
+  return `<img alt="${esc(label)}" draggable="false" src="data:image/svg+xml,${encodeURIComponent(doc)}">`;
+};
 export const draw = (name, mood) => svg(parts(name, mood), `${name}, ${mood}`);
+export const puddle = name => svg(puddleParts(name), `${name}, melted`);
 
 // ---------- props and special poses ----------
 
-const tiara = `<g class="tiara" transform="translate(100 60)">${sticker([['M-34 0L-40 -30L-19 -15L0 -42L19 -15L40 -30L34 0Q0 9 -34 0Z']])}
-  ${shape(['M-34 0L-40 -30L-19 -15L0 -42L19 -15L40 -30L34 0Q0 9 -34 0Z', '#ffe48a'])}
-  <circle cy="-10" r="6.5" fill="#ff7fa3" stroke="${INK}" stroke-width="3"/><circle cx="-22" cy="-5" r="4" fill="#a9dcf7"/><circle cx="22" cy="-5" r="4" fill="#a9dcf7"/>
-  <circle cx="-40" cy="-32" r="4.5" fill="#fff" stroke="${INK}" stroke-width="3"/><circle cx="40" cy="-32" r="4.5" fill="#fff" stroke="${INK}" stroke-width="3"/><circle cy="-45" r="5" fill="#fff" stroke="${INK}" stroke-width="3"/></g>`;
-
-const caseShape = 'M8 22Q8 14 16 14H72Q80 14 80 22V60Q80 68 72 68H16Q8 68 8 60Z';
-const suitcase = `<g class="suitcase">${sticker([[caseShape], ['M28 14V-4H60V14Z']])}<path d="M31 14V4Q31 -3 38 -3H50Q57 -3 57 4V14" fill="#fff" stroke="${INK}" stroke-width="6"/>
-  ${shape([caseShape, '#c9b6f2'])}<path d="M22 16V66M66 16V66" stroke="#a78ee0" stroke-width="7"/>${heart(44, 42, 1.1)}</g>`;
-
-const tub = inner => `<clipPath id="tub"><path d="M-10 -40H210V176Q210 204 182 204H18Q-10 204 -10 176Z"/></clipPath><g clip-path="url(#tub)">${inner}</g>`;
-const wave = (y, c) => `<path d="M-60 ${y}Q-35 ${y - 16} -10 ${y}T40 ${y}T90 ${y}T140 ${y}T190 ${y}T240 ${y}T290 ${y}V260H-60Z" fill="${c}"/>`;
-
-const PLUM_BODY = 'M100 66C146 60 172 92 170 128C168 164 138 182 100 182C62 182 32 164 30 128C28 92 54 60 100 66Z';
-const critic = `${sticker([[PLUM_BODY], ['M100 70C98 54 106 42 122 40C128 54 118 68 100 70Z']])}
-  ${shape(['M100 70C98 54 106 42 122 40C128 54 118 68 100 70Z', '#a8e6c9'])}${shape([PLUM_BODY, '#cdb4ee'])}
-  <path d="M100 68Q92 82 98 92" fill="none" stroke="#a78ee0" stroke-width="6" stroke-linecap="round"/><ellipse cx="60" cy="88" rx="14" ry="6" transform="rotate(-34 60 88)" fill="#fff" opacity=".6"/>
-  <g transform="translate(100 116)"><g fill="${BLUSH}" opacity=".7"><ellipse cx="-48" cy="17" rx="11" ry="7"/><ellipse cx="48" cy="19" rx="11" ry="7"/></g>
-    ${line('M-46 -18L-18 -12M18 -14L46 -22', 6)}<path d="M-42 0H-18A12 12 0 0 1 -42 0Z" fill="${INK}"/>${line('M-45 0H-15')}
-    <circle cx="32" cy="2" r="19" fill="#eaf8ff" stroke="${INK}" stroke-width="5"/><path d="M20 1H44A12 12 0 0 1 20 1Z" fill="${INK}"/>${line('M18 1H46', 4)}${line('M50 10Q60 30 54 50', 3)}
-    ${shape(['M0 20C-10 12 -26 18 -34 30C-20 34 -6 32 0 25C6 32 20 34 34 30C26 18 10 12 0 20Z', INK], 2)}${line('M-6 40H6', 4)}</g>
-  ${shape(['M100 172L72 160V188Z', '#ff7fa3'])}${shape(['M100 172L128 160V188Z', '#ff7fa3'])}<circle cx="100" cy="173" r="7" fill="#ff7fa3" stroke="${INK}" stroke-width="4"/>`;
-
-const VAN = 'M62 62Q62 48 76 48H186Q200 48 200 62V146H62Z';
-const SLUG = 'M30 178C2 178 -4 160 12 156C22 152 20 136 20 122C18 100 58 96 60 122C62 140 70 150 90 152H206C224 158 220 178 204 178Z';
-const ambulance = `${sticker([[VAN], [SLUG], ['M26 106L18 80M48 104L54 78']])}
-  ${line('M27 108L19 82M48 106L54 80')}<circle cx="18" cy="78" r="6.5" fill="${INK}"/><circle cx="55" cy="76" r="6.5" fill="${INK}"/>
-  ${shape([VAN, '#fffdf8'])}<path d="M64 112H198V126H64Z" fill="#ff9dbb"/><path d="M122 62H138V74H150V90H138V102H122V90H110V74H122Z" fill="#ff7fa3" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>
-  <path class="siren" d="M112 46Q112 26 131 26Q150 26 150 46Z" fill="#a9dcf7" stroke="${INK}" stroke-width="5" stroke-linejoin="round"/>
-  ${shape([SLUG, '#bfeed8'])}<g transform="translate(38 128)">${line('M-13 -2Q-8 4 -3 -2M7 -2Q12 4 17 -2', 4)}${line('M-3 9H6', 4)}<ellipse cx="-13" cy="9" rx="6" ry="4" fill="${BLUSH}"/><ellipse cx="17" cy="9" rx="6" ry="4" fill="${BLUSH}"/></g>`;
-
 const at = (x, y, s, inner, r = 0) => `<g transform="translate(${x} ${y}) scale(${s}) rotate(${r} 100 100)">${inner}</g>`;
+
+const CROWN = 'M-27 2L-32 -24L-14 -11L0 -34L14 -11L32 -24L27 2Q0 8 -27 2Z';
+const tiara = `<g transform="translate(104 74) rotate(-5)">${edge([CROWN])}${crayon([[CROWN, '#f6dc93']], '#6b3f33', 7)}${ink('<circle cy="-9" r="5" fill="#e88a96"/><circle cx="-17" cy="-5" r="3.4" fill="#e88a96"/><circle cx="17" cy="-5" r="3.4" fill="#e88a96"/>')}</g>`;
+
+const BAG = 'M8 24Q8 16 16 16H70Q79 16 79 24V58Q79 66 70 66H16Q8 66 8 58Z', HANDLE = 'M32 15C30 0 34 -3 44 -3C54 -3 58 0 56 15';
+const suitcase = `${edge([BAG, HANDLE])}${ink(stroke(HANDLE, INK, 7))}${crayon([[BAG, '#c8b7dc']], INK, 7)}${smudge(stroke('M22 20V62M65 20V62', '#a792c4', 7), 0.8)}${ink(heart(43, 42, 0.9))}`;
+
+const wave = (y, c, line) => {
+  const d = `M-60 ${y}Q-35 ${y - 16} -10 ${y}T40 ${y}T90 ${y}T140 ${y}T190 ${y}T240 ${y}T290 ${y}V260H-60Z`;
+  return flat([d, c]) + ink(stroke(d, line, 5));
+};
+const tub = inner => `<clipPath id="tub"><path d="M-18 -60H218V182Q218 206 190 206H10Q-18 206 -18 182Z"/></clipPath><g clip-path="url(#tub)">${inner}</g>`;
+
+const PLUM = 'M96 66C146 58 176 92 173 128C170 166 138 183 100 183C60 183 29 164 28 128C27 90 54 64 96 66Z', STEM = 'M102 68C98 50 108 36 126 35C131 52 121 66 102 68Z';
+const TIE = 'M100 174L70 160C64 170 64 180 70 190ZM100 174L130 160C136 170 136 180 130 190Z';
+const critic = `${edge([PLUM, STEM, TIE])}${crayon([[STEM, '#a9cfae'], [PLUM, '#b9a0c6']])}
+  ${smudge('<path d="M36 146C60 180 140 180 168 142C164 172 134 182 100 180C64 180 40 170 36 146Z" fill="#9d82ae"/>', 0.8)}${smudge('<g fill="#d9839a"><ellipse cx="52" cy="131" rx="12" ry="9"/><ellipse cx="153" cy="133" rx="11" ry="9"/></g>', 0.75)}
+  ${ink(stroke('M54 97L80 103M116 100L146 90', INK, 7) + `<circle cx="131" cy="117" r="17" fill="#eef6f8" stroke="${INK}" stroke-width="6"/>` + stroke('M61 116H77M124 117H138', INK, 9) + stroke('M147 126C156 142 152 154 146 162', INK, 4)
+    + `<path d="M100 134C90 128 74 134 68 146C82 149 94 147 100 140C106 147 118 149 132 146C126 134 110 128 100 134Z" fill="${INK}"/>` + stroke('M94 155H106', INK, 5))}
+  ${crayon([[TIE, '#e88a96']], INK, 7)}`;
+
+const VAN = 'M66 60Q66 48 78 48H186Q198 48 198 60V148H66Z', SNAIL = 'M32 179C4 180 -4 163 12 157C24 153 20 138 19 122C18 98 60 96 62 122C63 140 72 151 92 153H204C224 158 222 179 204 179Z', SIREN = 'M112 47Q112 27 131 27Q150 27 150 47Z';
+const STALKS = 'M29 106L20 80M49 104L55 78';
+const ambulance = `${edge([VAN, SNAIL, SIREN, STALKS])}${ink(stroke(STALKS, INK, 7) + `<circle cx="19" cy="77" r="7" fill="${INK}"/><circle cx="56" cy="75" r="7" fill="${INK}"/>`)}
+  ${crayon([[SIREN, '#a9cfe2'], [VAN, '#fdf6f0']])}${smudge('<path d="M71 112H193V126H71Z" fill="#eba3ab"/>', 0.9)}${crayon([['M123 60H139V72H151V88H139V100H123V88H111V72H123Z', '#e88a96']], INK, 6)}
+  ${crayon([[SNAIL, '#bcd9bd']])}${smudge('<g fill="#e59a90"><ellipse cx="24" cy="137" rx="7" ry="5"/><ellipse cx="56" cy="137" rx="7" ry="5"/></g>', 0.8)}${ink(stroke('M25 126Q30 131 35 126M46 126Q51 131 56 126M37 137H45', INK, 5))}`;
 
 export const POSES = {
   diva: () => svg(parts('mochi', 'smug') + tiara, 'mochi wearing a tiny tiara'),
-  puffed: () => svg(parts('balloon', 'stare') + line('M-14 20L-26 8M214 20L226 8M-20 92H-34M220 92H234M-14 164L-26 176M214 164L226 176'), 'mochi inflated like a balloon', '-40 -46 280 250'),
-  faint: () => svg(at(14, 18, 0.84, parts('duckling', 'faint'), -78) + line('M150 28Q160 18 170 28T190 28', 4), 'duckling fainted on its back'),
-  leaving: () => svg(at(-14, 2, 0.94, parts('cat', 'smug')) + at(116, 112, 1, suitcase), 'cat leaving with a tiny suitcase', '-20 -10 230 220'),
-  flood: () => svg(tub(parts('hamster', 'cry') + wave(158, '#a9dcf7') + wave(178, '#c8ebfb')), 'hamster crying a flood', '-10 -10 220 214'),
-  floating: () => svg(tub(wave(140, '#8fcdf0') + at(6, -8, 0.94, parts('dog', 'bliss'), -7) + wave(158, '#a9dcf7') + wave(178, '#c8ebfb')), 'dog floating by happily', '-10 -20 220 224'),
-  ambulance: () => svg(ambulance, 'snail driving an ambulance', '-20 10 250 190'),
+  puffed: () => svg(parts('balloon', 'stare') + ink(stroke('M-18 24L-32 12M218 24L232 12M-14 170L-28 182M214 170L228 182', '#7a3b4d', 6)), 'mochi inflated like a balloon', '-45 -52 290 262'),
+  faint: () => svg(parts('fallen', 'faint'), 'duckling fainted on its back, wing across its forehead', '-24 0 248 206'),
+  leaving: () => svg(at(-14, 2, 0.94, parts('cat', 'smug')) + at(128, 112, 1, suitcase), 'cat leaving with a tiny suitcase', '-28 0 256 206'),
+  flood: () => svg(tub(parts('hamster', 'cry') + wave(156, '#b5d9ea', '#6f9db5') + wave(180, '#d2e8f1', '#8fb8cc')), 'hamster crying a flood'),
+  floating: () => svg(tub(wave(142, '#9cc8dd', '#6f9db5') + at(4, -22, 0.96, parts('dog', 'bliss'), -6) + wave(162, '#b5d9ea', '#6f9db5') + wave(184, '#d2e8f1', '#8fb8cc')), 'dog floating by happily'),
+  ambulance: () => svg(ambulance, 'snail driving an ambulance', '-20 8 254 196'),
   critic: () => svg(critic, 'the critic, a pickled plum with a monocle and a moustache'),
 };
 
-export const puddle = name => svg(puddleParts(name), `${name}, melted`);
-
 /** The sleepy pile from the title screen. */
 export const stack = (mood = 'sleepy') => svg(
-  at(40, 252, 1.6, parts('mochi', mood))
-  + at(0, 178, 1.08, parts('cat', mood), -3) + at(184, 178, 1.08, parts('dog', mood), 3)
-  + at(18, 57, 1, parts('hamster', mood), -4) + at(186, 50, 0.98, parts('duckling', mood), 5),
-  'the choir piled on top of the mochi', '0 48 400 512');
+  at(40, 254, 1.6, parts('mochi', mood))
+  + at(2, 192, 1.06, parts('cat', mood), -3) + at(184, 192, 1.06, parts('dog', mood), 3)
+  + at(22, 68, 1, parts('hamster', mood), -4) + at(196, 86, 0.98, parts('duckling', mood), 4),
+  'the choir piled on top of the mochi', '-10 84 430 486');
